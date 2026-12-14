@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     # none     : skip images
     ocr_provider: Literal["rapidocr", "tesseract", "gemini", "none"] = "rapidocr"
     gemini_ocr_model: str = "gemini-2.5-flash"
+    # rapidocr tuning for small machines: shrink big images to this many pixels on the long side (0 = no limit),
+    # CPU threads (0 = all cores) and recognition batch size (0 = default). Smaller values use much less memory.
+    ocr_max_side: int = 0
+    ocr_threads: int = 0
+    ocr_rec_batch: int = 0
 
     # ---------- embeddings ----------
     embedding_provider: Literal["tfidf", "fastembed", "openai", "gemini"] = "tfidf"
@@ -74,10 +79,30 @@ class Settings(BaseSettings):
     max_upload_mb: int = 8
     # Optional shared token for the API (Authorization: Bearer ...). On Cloud Run, prefer IAP with Google sign-in.
     api_token: Optional[str] = None
+    max_pdf_pages: int = 0  # 0 = no limit
+    max_image_megapixels: int = 0  # 0 = no limit
+
+    # ---------- public demo ----------
+    # Every visitor gets a private copy of the sample vaults, tied to their browser tab and deleted after
+    # DEMO_SESSION_MINUTES. Their questions, notes, uploads and new vaults are never seen by anyone else,
+    # and requests are rate limited.
+    demo_mode: bool = False
+    demo_session_minutes: int = 60
+    demo_max_sessions: int = 30
+    demo_max_uploads: int = 3
+    demo_max_new_vaults: int = 2
+    demo_max_notes: int = 20
+    demo_asks_per_minute: int = 20
+    demo_uploads_per_hour: int = 10
+
+    # Optional links shown in the sidebar (handy on a hosted demo).
+    project_url: Optional[str] = None
+    author_name: Optional[str] = None
+    author_url: Optional[str] = None
 
     @field_validator(
         "relevance_threshold", "gemini_api_key", "openai_api_key", "openai_base_url", "anthropic_api_key",
-        "google_cloud_project", "api_token", mode="before",
+        "google_cloud_project", "api_token", "project_url", "author_name", "author_url", mode="before",
     )
     @classmethod
     def empty_to_none(cls, v):

@@ -45,7 +45,12 @@ def kind_of(path: Path) -> str:
 
 def load_pages(path: Path, ocr: OCREngine | None, cache: OCRCache | None = None) -> list[Page]:
     ext = path.suffix.lower()
-    run = (lambda img: cache.get_or_run(ocr, img)) if cache else (lambda img: ocr.image_to_text(img))
+    max_side = getattr(ocr, "max_side", 0)  # set on small servers: shrink before OCR to save memory
+
+    def run(make_image, page: int | None = None) -> str:
+        if cache is None:
+            return ocr.image_to_text(make_image())
+        return cache.get_or_make(ocr, OCRCache.file_key(path, page), make_image)
 
     if ext in TEXT_EXTENSIONS:
         return [Page(path.read_text(encoding="utf-8", errors="ignore"), "text", None, "text")]
@@ -53,8 +58,7 @@ def load_pages(path: Path, ocr: OCREngine | None, cache: OCRCache | None = None)
     if ext in IMAGE_EXTENSIONS:
         if ocr is None:
             return []
-        with Image.open(path) as img:
-            return [Page(run(img), "image", None, "ocr")]
+        return [Page(run(lambda: _open_image(path, max_side)), "image", None, "ocr")]
 
     if ext == ".pdf":
         from pypdf import PdfReader
@@ -66,17 +70,30 @@ def load_pages(path: Path, ocr: OCREngine | None, cache: OCRCache | None = None)
             if len(text) >= MIN_PDF_TEXT_CHARS or ocr is None:
                 pages.append(Page(text, "pdf", i, "text"))
             else:  # scanned page: render it and OCR the picture
-                pages.append(Page(run(_render_pdf_page(path, i - 1)), "pdf", i, "ocr"))
+                pages.append(Page(run(lambda i=i: _render_pdf_page(path, i - 1, max_side=max_side), i), "pdf", i, "ocr"))
         return pages
     return []
 
 
-def _render_pdf_page(path: Path, index: int, scale: float = 2.0) -> Image.Image:
+def _open_image(path: Path, max_side: int = 0) -> Image.Image:
+    with Image.open(path) as img:
+        if max_side and max(img.size) > max_side:
+            img.draft("RGB", (max_side, max_side))  # cheap downscale while decoding (JPEG)
+            img = img.convert("RGB")
+            img.thumbnail((max_side, max_side))
+            return img
+        return img.convert("RGB")
+
+
+def _render_pdf_page(path: Path, index: int, scale: float = 2.0, max_side: int = 0) -> Image.Image:
     import pypdfium2 as pdfium
 
     pdf = pdfium.PdfDocument(str(path))
     try:
-        return pdf[index].render(scale=scale).to_pil()
+        page = pdf[index]
+        if max_side:
+            scale = min(scale, max_side / max(page.get_size()))
+        return page.render(scale=scale).to_pil()
     finally:
         pdf.close()
 

@@ -51,20 +51,35 @@ class RapidOCREngine:
 
     name = "rapidocr"
 
-    def __init__(self) -> None:
+    def __init__(self, max_side: int = 0, threads: int = 0, rec_batch: int = 0) -> None:
         import logging
 
         from rapidocr import RapidOCR
 
         logging.getLogger("RapidOCR").setLevel(logging.WARNING)
-        self.engine = RapidOCR()
+        params: dict = {}
+        if max_side:
+            params["Global.max_side_len"] = max_side
+            # never upscale for detection (the default grows the short side to 736 px, costly on tall screenshots)
+            params["Det.limit_type"] = "max"
+            params["Det.limit_side_len"] = max_side
+        if threads:
+            params["EngineConfig.onnxruntime.intra_op_num_threads"] = threads
+            params["EngineConfig.onnxruntime.inter_op_num_threads"] = threads
+        if rec_batch:
+            params["Rec.rec_batch_num"] = rec_batch
+        self.engine = RapidOCR(params=params) if params else RapidOCR()
+        self.max_side = max_side
         self._lock = threading.Lock()
 
     def image_to_text(self, image: Image.Image) -> str:
         import numpy as np
 
+        image = image.convert("RGB")
+        if self.max_side and max(image.size) > self.max_side:
+            image.thumbnail((self.max_side, self.max_side))  # big images cost a lot of memory to OCR
         with self._lock:
-            result = self.engine(np.array(image.convert("RGB")))
+            result = self.engine(np.array(image))
         if result.boxes is None or result.txts is None:
             return ""
         boxes = []
@@ -114,7 +129,7 @@ def build_ocr(settings) -> OCREngine | None:
     if p == "none":
         return None
     if p == "rapidocr":
-        return RapidOCREngine()
+        return RapidOCREngine(settings.ocr_max_side, settings.ocr_threads, settings.ocr_rec_batch)
     if p == "tesseract":
         return TesseractEngine()
     if p == "gemini":
@@ -123,7 +138,8 @@ def build_ocr(settings) -> OCREngine | None:
 
 
 class OCRCache:
-    """OCR is the slow step, so results are cached by image hash + engine. Re-indexing is then instant."""
+    """OCR is the slow step, so results are cached by engine + a hash of the source file (and page).
+    Re-indexing is then instant, and a cached image is never even decoded again."""
 
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -140,14 +156,23 @@ class OCRCache:
         return f"{engine}:{digest}"
 
     def get_or_run(self, engine: OCREngine, image: Image.Image) -> str:
-        k = self.key(engine.name, image)
+        return self.get_or_make(engine, self.key(engine.name, image), lambda: image)
+
+    def get_or_make(self, engine: OCREngine, key: str, make_image) -> str:
+        """Look up `key`; only on a miss build the image (decode or render it) and run OCR."""
+        k = key if key.startswith(f"{engine.name}:") else f"{engine.name}:{key}"
         with self._lock:
             if k in self.data:
                 return self.data[k]
-        text = engine.image_to_text(image)
+        text = engine.image_to_text(make_image())
         with self._lock:
             self.data[k] = text
         return text
+
+    @staticmethod
+    def file_key(path: Path, page: int | None = None) -> str:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        return f"file:{digest}" + (f":p{page}" if page is not None else "")
 
     def save(self) -> None:
         with self._lock:
