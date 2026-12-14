@@ -4,6 +4,8 @@ Drop in PDFs, scanned pages and screenshots, then ask questions in plain languag
 
 Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 39 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
 
+**Live demo:** [mindvault-2yeh.onrender.com](https://mindvault-2yeh.onrender.com). Ask about the sample vaults, save a note, or add a small screenshot or PDF of your own. Everything you add stays private to your browser tab and is deleted after an hour. It runs offline on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up, and reading a picture can take a minute or two.
+
 ![Answer from a screenshot, with a follow-up](docs/screenshots/01-answer-from-screenshot.png)
 
 ## What it shows
