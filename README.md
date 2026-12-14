@@ -2,7 +2,7 @@
 
 Drop in PDFs, scanned pages and screenshots, then ask questions in plain language. MindVault **reads images with OCR**, keeps **separate vaults** that never see each other's files, answers **only from what is in the vault with citations**, says **"I don't know"** when the answer isn't there, and **remembers** what you tell it and what you asked earlier in the chat.
 
-Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 31 tests, a Dockerfile and a Cloud Run guide.
+Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 39 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
 
 ![Answer from a screenshot, with a follow-up](docs/screenshots/01-answer-from-screenshot.png)
 
@@ -152,6 +152,23 @@ curl -s localhost:8000/api/vaults/travel/ask -H 'content-type: application/json'
 
 Interactive docs are at `/docs`. Set `API_TOKEN` to require `Authorization: Bearer <token>` on every `/api/*` route except health.
 
+## Run it as a public demo
+
+`DEMO_MODE=true` makes MindVault safe to put on the open internet with no API key:
+
+- Every visitor gets a private copy of the sample vaults, tied to their browser tab. Their questions, chats, "Remember that" notes, uploads and new vaults are never seen by anyone else, and the copy is deleted after `DEMO_SESSION_MINUTES` (60 by default).
+- Limits per visitor: `DEMO_MAX_UPLOADS` files (3), `DEMO_MAX_NEW_VAULTS` vaults (2), `DEMO_MAX_NOTES` notes (20), `DEMO_ASKS_PER_MINUTE` questions (20) and `DEMO_UPLOADS_PER_HOUR` uploads (10). Re-indexing is off and the shared sample data never changes.
+- File limits: `MAX_UPLOAD_MB`, `MAX_PDF_PAGES` and `MAX_IMAGE_MEGAPIXELS`. Files are read one at a time.
+
+On a small free instance (512 MB, such as Render's free plan), also shrink OCR so it stays well inside the memory limit:
+
+```bash
+DEMO_MODE=true MAX_UPLOAD_MB=2 MAX_PDF_PAGES=3 MAX_IMAGE_MEGAPIXELS=13 \
+OCR_MAX_SIDE=1024 OCR_THREADS=1 OCR_REC_BATCH=1 MALLOC_ARENA_MAX=2
+```
+
+With these settings the server peaked at about 430 MB while reading a 12-megapixel photo and a scanned PDF. `PROJECT_URL`, `AUTHOR_NAME` and `AUTHOR_URL` add links to the sidebar.
+
 ## Deploy to Google Cloud Run
 
 See [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md): build with Cloud Build, run on Cloud Run with Gemini on Vertex AI through the service account, keep vault data on a Cloud Storage volume, and put Google sign-in in front with Identity-Aware Proxy so only your Google accounts can open it.
@@ -163,7 +180,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-31 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, feature switches) and the full eval set.
+39 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, feature switches), the public demo mode (private copies per visitor, limits, a broken upload) and the full eval set.
 
 ## Sample data
 
@@ -178,6 +195,7 @@ app/
   vault.py         vaults, ingestion, per-vault index
   search.py        BM25, vectors, RRF, rerankers
   ocr.py           OCR engines and cache
+  demo.py          public demo: private per-visitor copies, rate limits
   chunking.py      loading and chunking
   embeddings.py    embedding providers
   llm.py           answer generators and prompts
