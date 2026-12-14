@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MindVault: a second brain for your documents and screenshots</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo">&#9673;</span> MindVault</div>
+    <p class="tagline">Ask your own files, screenshots and scanned PDFs. Each vault is separate, answers cite their sources, and it remembers what you tell it.</p>
+
+    <h2>Vaults</h2>
+    <ul id="vaults" class="vaults"><li class="muted">Loading…</li></ul>
+    <form id="new-vault" class="inline-form">
+      <input id="new-vault-name" placeholder="new-vault-name" pattern="[a-z0-9][a-z0-9-]*" maxlength="40" required>
+      <button type="submit">Add</button>
+    </form>
+
+    <h2>Files in this vault</h2>
+    <ul id="docs" class="docs"></ul>
+    <label class="upload" id="upload-label">+ Add a file (PDF, image, .md, .txt)
+      <input id="upload" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.md,.txt" hidden>
+    </label>
+    <p id="upload-status" class="muted small"></p>
+
+    <h2>Memory</h2>
+    <ul id="notes" class="notes"></ul>
+    <p class="muted hint">Say "Remember that…" in the chat to add a note.</p>
+
+    <h2>Past chats</h2>
+    <ul id="chats" class="chats"></ul>
+    <p class="muted small" id="provider"></p>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><span class="muted">Vault</span> <strong id="vault-title">…</strong></div>
+      <button id="new-chat" class="ghost">New chat</button>
+    </header>
+    <section id="messages" class="messages">
+      <div class="empty" id="empty">
+        <h1>Ask this vault anything</h1>
+        <p class="muted">Answers come only from this vault's files and notes, with citations. Questions it can't answer are refused.</p>
+        <div id="suggestions" class="suggestions"></div>
+      </div>
+    </section>
+    <form id="ask" class="composer">
+      <input id="question" placeholder="Ask a question, or say &quot;Remember that…&quot;" autocomplete="off" required minlength="2">
+      <button type="submit">Ask</button>
+    </form>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
