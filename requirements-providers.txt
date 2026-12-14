@@ -1,0 +1,6 @@
+# Optional: install only what you configure in .env
+google-genai>=1.0        # LLM_PROVIDER=gemini, EMBEDDING_PROVIDER=gemini, OCR_PROVIDER=gemini (Gemini API or Vertex AI)
+openai>=1.40             # LLM_PROVIDER=openai or ollama, EMBEDDING_PROVIDER=openai
+anthropic>=0.40          # LLM_PROVIDER=anthropic
+fastembed>=0.4           # EMBEDDING_PROVIDER=fastembed, RERANKER=cross-encoder (local ONNX models, downloaded once)
+pytesseract>=0.3.10      # OCR_PROVIDER=tesseract (also needs the tesseract binary)
