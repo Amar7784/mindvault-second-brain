@@ -8,10 +8,23 @@ const SUGGESTIONS = {
   "travel": ["What time does my flight to Lisbon leave?", "And when does it land?",
              "Which restaurant did Sofia recommend for dinner?", "Remember that Sam is allergic to peanuts"],
 };
+// In the public demo, everything you change lives in a private copy tied to this browser tab.
+const SESSION_KEY = "mindvault-session";
+function sessionId() {
+  let sid = sessionStorage.getItem(SESSION_KEY);
+  if (!sid) {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    sid = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    sessionStorage.setItem(SESSION_KEY, sid);
+  }
+  return sid;
+}
+const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : null);
+
 const DEFAULT_SUGGESTIONS = ["What is in this vault?", "Remember that …"];
 
 async function api(path, options = {}) {
-  const headers = Object.assign({}, options.headers || {});
+  const headers = Object.assign({ "X-MindVault-Session": sessionId() }, options.headers || {});
   if (state.token) headers.Authorization = `Bearer ${state.token}`;
   if (options.json !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -204,10 +217,14 @@ $("upload").addEventListener("change", async (e) => {
   if (!file) return;
   const form = new FormData();
   form.append("file", file);
-  $("upload-status").textContent = `Reading ${file.name}…`;
+  $("upload-status").textContent = state.demo
+    ? `Reading ${file.name}… Reading a picture on the free demo server can take a minute or two.`
+    : `Reading ${file.name}…`;
   try {
     const r = await api(`/api/vaults/${state.vault}/documents`, { method: "POST", body: form });
-    $("upload-status").textContent = `Added ${r.uploaded}.`;
+    $("upload-status").textContent = r.private
+      ? `Added ${r.uploaded}. Only you can see it, and it is deleted in ${Math.round(r.expires_in_seconds / 60)} minutes.`
+      : `Added ${r.uploaded}.`;
     await Promise.all([loadDocs(), loadVaults()]);
   } catch (err) { $("upload-status").textContent = `Upload failed: ${err.message}`; }
   e.target.value = "";
@@ -218,6 +235,21 @@ function alertInline(text) { $("upload-status").textContent = text; }
   try {
     const health = await api("/api/health");
     $("provider").textContent = `Answers: ${health.llm_provider} · OCR: ${health.ocr_provider} · Search: ${health.search_mode} + ${health.reranker} rerank`;
+    if (!health.allow_uploads) $("upload-label").hidden = true;
+    if (health.demo_mode) {
+      state.demo = true;
+      const pdf = health.max_pdf_pages ? `, PDFs up to ${health.max_pdf_pages} pages` : "";
+      $("demo-note").hidden = false;
+      $("demo-note").textContent = `Live demo. Your questions, notes and files stay private to this browser tab and are deleted after ${health.demo_session_minutes} minutes (up to ${health.demo_max_uploads} files, ${health.max_upload_mb} MB each${pdf}).`;
+    }
+    const project = safeUrl(health.project_url), author = safeUrl(health.author_url);
+    const links = [];
+    if (project) links.push(el("div", {}, el("a", { href: project, target: "_blank", rel: "noopener" }, "Source code on GitHub")));
+    if (health.author_name) {
+      links.push(el("div", {}, "Built by ", author
+        ? el("a", { href: author, target: "_blank", rel: "noopener" }, health.author_name) : health.author_name));
+    }
+    $("links").replaceChildren(...links);
     const vaults = await loadVaults();
     const saved = localStorage.getItem("mindvault-vault");
     const first = vaults.find((v) => v.name === saved) || vaults[0];
