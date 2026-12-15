@@ -9,12 +9,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from .auth import check_auth
+from .auth import check_auth, from_another_site
 from .brain import SecondBrain
 from .config import Settings, get_settings
 from .demo import SESSION_HEADER, RateLimiter, SessionStore, Workspace
@@ -65,6 +65,12 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
     app = FastAPI(title="MindVault", version="1.0.0", lifespan=lifespan,
                   description="A second brain over your documents and screenshots: separate vaults, OCR, "
                               "hybrid search, cited answers, refusals and per-vault memory.")
+
+    @app.middleware("http")
+    async def refuse_other_sites(request: Request, call_next):
+        if from_another_site(request):
+            return JSONResponse({"detail": "Requests from other websites are not allowed."}, status_code=403)
+        return await call_next(request)
 
     def auth(request: Request) -> None:
         if settings.api_token:

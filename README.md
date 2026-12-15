@@ -4,7 +4,7 @@
 
 Drop in PDFs, scanned pages and screenshots, then ask questions in plain language. MindVault **reads images with OCR**, keeps **separate vaults** that never see each other's files, answers **only from what is in the vault with citations**, says **"I don't know"** when the answer isn't there, and **remembers** what you tell it and what you asked earlier in the chat.
 
-Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 45 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
+Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 58 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
 
 **Live demo:** [mindvault-2yeh.onrender.com](https://mindvault-2yeh.onrender.com). Ask about the sample vaults, save a note, or add a small screenshot or PDF of your own. Everything you add stays private to your browser tab and is deleted after an hour. It runs offline on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up, and reading a picture can take a minute or two.
 
@@ -160,7 +160,7 @@ curl -s localhost:8000/api/vaults/travel/ask -H 'content-type: application/json'
   -d '{"question": "What time does hotel check-in start?"}'
 ```
 
-Interactive docs are at `/docs`. Set `API_TOKEN` to require `Authorization: Bearer <token>` on every `/api/*` route except health.
+Interactive docs are at `/docs`. Set `API_TOKEN` to require `Authorization: Bearer <token>` on every `/api/*` route except health. Changes sent by a browser from any other website get a 403, with or without a token; curl and scripts are not affected.
 
 ## Run it as a public demo
 
@@ -191,7 +191,7 @@ pytest
 ruff check .
 ```
 
-45 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, feature switches), the public demo mode (private copies per visitor, limits, a broken upload) and the full eval set.
+58 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, requests from other websites, feature switches), the public demo mode (private copies per visitor, limits, a broken upload) and the full eval set.
 
 ## Sample data
 
