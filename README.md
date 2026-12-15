@@ -1,5 +1,7 @@
 # MindVault: a second brain for your documents and screenshots
 
+[![CI](https://github.com/Amar7784/mindvault-second-brain/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amar7784/mindvault-second-brain/actions/workflows/ci.yml)
+
 Drop in PDFs, scanned pages and screenshots, then ask questions in plain language. MindVault **reads images with OCR**, keeps **separate vaults** that never see each other's files, answers **only from what is in the vault with citations**, says **"I don't know"** when the answer isn't there, and **remembers** what you tell it and what you asked earlier in the chat.
 
 Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 39 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
@@ -64,13 +66,17 @@ flowchart LR
 
 ## Quick start
 
+Requires Python 3.10+.
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/Amar7784/mindvault-second-brain.git
+cd mindvault-second-brain
+python3 -m venv .venv && source .venv/bin/activate   # Windows: py -m venv .venv, then .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000. The two sample vaults are indexed on first start (OCR takes a few seconds, then it is cached). Pick a vault, ask a question, or add your own files with "Add a file".
+Open http://localhost:8000, pick a vault and ask a question, or add your own files with "Add a file". No API key or `.env` file is needed. The two sample vaults are indexed on first start (OCR takes a few seconds, then it is cached).
 
 ### With Docker
 
@@ -103,7 +109,7 @@ On this small sample set every search setup finds the right file, because the of
 
 ## Use a real model
 
-Install the provider packages (`pip install -r requirements-providers.txt`) and set them in `.env` (see `.env.example`):
+Install the provider packages (`pip install -r requirements-providers.txt`), run `cp .env.example .env` and set:
 
 | Setting | Options |
 |---|---|
@@ -180,6 +186,7 @@ See [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md): build with Cloud Build
 ```bash
 pip install -r requirements-dev.txt
 pytest
+ruff check .
 ```
 
 39 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, feature switches), the public demo mode (private copies per visitor, limits, a broken upload) and the full eval set.

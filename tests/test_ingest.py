@@ -1,9 +1,8 @@
 """OCR, PDF handling and chunking."""
-from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from app.chunking import chunk_pages, load_pages, Page
+from app.chunking import Page, chunk_pages
 from app.config import Settings
 from app.ocr import build_ocr, group_lines
 

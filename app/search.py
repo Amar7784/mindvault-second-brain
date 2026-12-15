@@ -94,7 +94,7 @@ def rrf(rankings: list[list[int]], k: int) -> dict[int, float]:
 class Reranker(Protocol):
     name: str
 
-    def score(self, query: str, query_terms: list[str], hits: list[Hit], bm25: "BM25") -> list[float]: ...
+    def score(self, query: str, query_terms: list[str], hits: list[Hit], bm25: BM25) -> list[float]: ...
 
 
 class LexicalReranker:

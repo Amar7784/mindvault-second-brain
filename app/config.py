@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,15 +24,15 @@ class Settings(BaseSettings):
     # anthropic : Claude via the Anthropic API
     # ollama    : a local model served by Ollama
     llm_provider: Literal["extractive", "gemini", "openai", "anthropic", "ollama"] = "extractive"
-    gemini_api_key: Optional[str] = None
+    gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
     google_genai_use_vertexai: bool = False
-    google_cloud_project: Optional[str] = None
+    google_cloud_project: str | None = None
     google_cloud_location: str = "us-central1"
-    openai_api_key: Optional[str] = None
+    openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
-    openai_base_url: Optional[str] = None
-    anthropic_api_key: Optional[str] = None
+    openai_base_url: str | None = None
+    anthropic_api_key: str | None = None
     anthropic_model: str = "claude-sonnet-5-5"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"
@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     top_k: int = 4
     candidates: int = 12  # how many fused hits go to the reranker
     rrf_k: int = 60  # reciprocal rank fusion constant
-    relevance_threshold: Optional[float] = None
+    relevance_threshold: float | None = None
     chunk_size: int = 500
     chunk_overlap: int = 80
 
@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     allow_vault_create: bool = True
     max_upload_mb: int = 8
     # Optional shared token for the API (Authorization: Bearer ...). On Cloud Run, prefer IAP with Google sign-in.
-    api_token: Optional[str] = None
+    api_token: str | None = None
     max_pdf_pages: int = 0  # 0 = no limit
     max_image_megapixels: int = 0  # 0 = no limit
 
@@ -96,9 +96,9 @@ class Settings(BaseSettings):
     demo_uploads_per_hour: int = 10
 
     # Optional links shown in the sidebar (handy on a hosted demo).
-    project_url: Optional[str] = None
-    author_name: Optional[str] = None
-    author_url: Optional[str] = None
+    project_url: str | None = None
+    author_name: str | None = None
+    author_url: str | None = None
 
     @field_validator(
         "relevance_threshold", "gemini_api_key", "openai_api_key", "openai_base_url", "anthropic_api_key",

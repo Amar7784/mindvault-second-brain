@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.brain import SecondBrain
-from app.demo import RateLimiter, SESSION_HEADER
+from app.demo import SESSION_HEADER, RateLimiter
 from app.main import create_app
 from tests.conftest import make_settings
 
