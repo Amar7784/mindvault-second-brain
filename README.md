@@ -4,7 +4,7 @@
 
 Drop in PDFs, scanned pages and screenshots, then ask questions in plain language. MindVault **reads images with OCR**, keeps **separate vaults** that never see each other's files, answers **only from what is in the vault with citations**, says **"I don't know"** when the answer isn't there, and **remembers** what you tell it and what you asked earlier in the chat.
 
-Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 58 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
+Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 68 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
 
 **Live demo:** [mindvault-2yeh.onrender.com](https://mindvault-2yeh.onrender.com). Ask about the sample vaults, save a note, or add a small screenshot or PDF of your own. Everything you add stays private to your browser tab and is deleted after an hour. It runs offline on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up, and reading a picture can take a minute or two.
 
@@ -167,7 +167,9 @@ Interactive docs are at `/docs`. Set `API_TOKEN` to require `Authorization: Bear
 `DEMO_MODE=true` makes MindVault safe to put on the open internet with no API key:
 
 - Every visitor gets a private copy of the sample vaults, tied to their browser tab. Their questions, chats, "Remember that" notes, uploads and new vaults are never seen by anyone else, and the copy is deleted after `DEMO_SESSION_MINUTES` (60 by default).
-- Limits per visitor: `DEMO_MAX_UPLOADS` files (3), `DEMO_MAX_NEW_VAULTS` vaults (2), `DEMO_MAX_NOTES` notes (20), `DEMO_ASKS_PER_MINUTE` questions (20) and `DEMO_UPLOADS_PER_HOUR` uploads (10). Re-indexing is off and the shared sample data never changes.
+- Limits per visitor: `DEMO_MAX_UPLOADS` files (3), `DEMO_MAX_NEW_VAULTS` vaults (2), `DEMO_MAX_NOTES` notes (20), `DEMO_ASKS_PER_MINUTE` questions (20) and `DEMO_UPLOADS_PER_HOUR` uploads (10, and six times that overall). Notes and new vaults count towards the per-minute limit. Re-indexing is off and the shared sample data never changes.
+- Visitors are told apart by address. On Render that comes from Cloudflare; elsewhere it is the connection's own address, so behind another proxy set `CLIENT_IP_HEADER` to the header that proxy sets (for example `X-Forwarded-For`), or all visitors share one limit.
+- When the demo is full, the visitor holding the most sessions loses their oldest one, so nobody can push the others out.
 - File limits: `MAX_UPLOAD_MB`, `MAX_PDF_PAGES` and `MAX_IMAGE_MEGAPIXELS`. Files are read one at a time.
 
 On a small free instance (512 MB, such as Render's free plan), also shrink OCR so it stays well inside the memory limit:
@@ -191,7 +193,7 @@ pytest
 ruff check .
 ```
 
-58 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, requests from other websites, feature switches), the public demo mode (private copies per visitor, limits, a broken upload) and the full eval set.
+68 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, requests from other websites, feature switches), the public demo mode (private copies per visitor, limits, faked addresses, a broken upload) and the full eval set.
 
 ## Sample data
 

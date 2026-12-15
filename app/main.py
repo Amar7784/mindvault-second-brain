@@ -17,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from .auth import check_auth, from_another_site
 from .brain import SecondBrain
 from .config import Settings, get_settings
-from .demo import SESSION_HEADER, RateLimiter, SessionStore, Workspace
+from .demo import SESSION_HEADER, RateLimiter, SessionStore, Workspace, client_ip
 from .google_ai import ConfigError
 from .vault import Vault, VaultError, safe_filename
 
@@ -36,13 +36,6 @@ class NewVault(BaseModel):
 
 class NewNote(BaseModel):
     text: str = Field(..., min_length=3, max_length=1000)
-
-
-def client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
 
 
 def create_app(settings: Settings | None = None, brain: SecondBrain | None = None) -> FastAPI:
@@ -81,6 +74,13 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
     ask_limit = RateLimiter(settings.demo_asks_per_minute, 60)
     ask_limit_all = RateLimiter(settings.demo_asks_per_minute * 15, 60)
     upload_limit = RateLimiter(settings.demo_uploads_per_hour, 3600)
+    upload_limit_all = RateLimiter(settings.demo_uploads_per_hour * 6, 3600)
+
+    def limit_changes(request: Request) -> None:
+        """Questions, notes and new vaults share one limit: the first one copies the sample vaults for the visitor."""
+        if demo and not (ask_limit.allow(client_ip(request, settings)) and ask_limit_all.allow("*")):
+            raise HTTPException(429, "Too many requests in a short time. Please wait a minute and try again.")
+
     ingest_lock = threading.Lock()  # one file is read at a time, so OCR memory stays bounded
 
     def workspace(request: Request, create: bool = False) -> Workspace | None:
@@ -89,7 +89,7 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
             return None
         sessions: SessionStore = app.state.sessions
         sid = request.headers.get(SESSION_HEADER)
-        ws = sessions.get_or_create(sid) if create else sessions.get(sid)
+        ws = sessions.get_or_create(sid, client_ip(request, settings)) if create else sessions.get(sid)
         if create and ws is None:
             raise HTTPException(400, "The demo needs a browser session. Please reload the page.")
         return ws
@@ -137,6 +137,7 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
     def create_vault(body: NewVault, request: Request):
         if not settings.allow_vault_create:
             raise HTTPException(403, "Creating vaults is disabled (ALLOW_VAULT_CREATE=false).")
+        limit_changes(request)
         ws = workspace(request, create=True)
         if ws and len(ws.new_vaults) >= settings.demo_max_new_vaults:
             raise HTTPException(409, f"The demo lets you add up to {settings.demo_max_new_vaults} vaults.")
@@ -193,7 +194,7 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
     async def upload(name: str, file: UploadFile, request: Request):
         if not settings.allow_uploads:
             raise HTTPException(403, "Uploads are disabled (ALLOW_UPLOADS=false).")
-        if demo and not upload_limit.allow(client_ip(request)):
+        if demo and not (upload_limit.allow(client_ip(request, settings)) and upload_limit_all.allow("*")):
             raise HTTPException(429, "Upload limit reached for now. Please try again later.")
         ws = workspace(request, create=True)
         v = vault(name, ws.brain if ws else None)
@@ -232,8 +233,7 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
 
     @app.post("/api/vaults/{name}/ask", dependencies=api)
     def ask(name: str, req: AskRequest, request: Request):
-        if demo and not (ask_limit.allow(client_ip(request)) and ask_limit_all.allow("*")):
-            raise HTTPException(429, "Too many questions in a short time. Please wait a minute and try again.")
+        limit_changes(request)
         b = brain_for(request, create=demo)
         vault(name, b)
         try:
@@ -250,11 +250,13 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
 
     @app.post("/api/vaults/{name}/memory", dependencies=api, status_code=201)
     def add_note(name: str, body: NewNote, request: Request):
+        limit_changes(request)
         b = brain_for(request, create=demo)
         return b.memory.for_vault(vault(name, b).name).add_note(body.text)
 
     @app.delete("/api/vaults/{name}/memory/{note_id}", dependencies=api)
     def forget(name: str, note_id: str, request: Request):
+        limit_changes(request)
         b = brain_for(request, create=demo)
         if not b.memory.for_vault(vault(name, b).name).delete_note(note_id):
             raise HTTPException(404, "No such note.")
@@ -270,6 +272,7 @@ def create_app(settings: Settings | None = None, brain: SecondBrain | None = Non
 
     @app.delete("/api/vaults/{name}/chats/{chat_id}", dependencies=api)
     def delete_chat(name: str, chat_id: str, request: Request):
+        limit_changes(request)
         b = brain_for(request, create=demo)
         if not b.memory.for_vault(vault(name, b).name).delete_chat(chat_id):
             raise HTTPException(404, "No such chat.")
