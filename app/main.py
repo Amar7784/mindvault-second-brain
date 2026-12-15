@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from .auth import check_auth
 from .brain import SecondBrain
 from .config import Settings, get_settings
 from .demo import SESSION_HEADER, RateLimiter, SessionStore, Workspace
@@ -46,6 +47,7 @@ def client_ip(request: Request) -> str:
 
 def create_app(settings: Settings | None = None, brain: SecondBrain | None = None) -> FastAPI:
     settings = settings or get_settings()
+    check_auth(settings)
     demo = settings.demo_mode
 
     @asynccontextmanager

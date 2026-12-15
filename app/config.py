@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = 8
     # Optional shared token for the API (Authorization: Bearer ...). On Cloud Run, prefer IAP with Google sign-in.
     api_token: str | None = None
+    # Refuse to start without a real token (or demo mode). The Docker image turns this on.
+    require_auth: bool = False
     max_pdf_pages: int = 0  # 0 = no limit
     max_image_megapixels: int = 0  # 0 = no limit
 

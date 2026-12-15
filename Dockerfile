@@ -21,6 +21,9 @@ USER appuser
 # Index the sample vaults at build time so the first request is fast
 RUN python -c "from app.brain import SecondBrain; from app.config import get_settings; SecondBrain(get_settings()).vaults.load_all()"
 
+# Anyone who can reach a container's port can use the API, so the app refuses to start without a token of 32+
+# characters (API_TOKEN), unless DEMO_MODE=true. docker-compose.yml turns this off because it only listens on localhost.
+ENV REQUIRE_AUTH=true
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://localhost:{os.environ.get(\"PORT\", 8000)}/api/health')"
 # Cloud Run and Render set $PORT

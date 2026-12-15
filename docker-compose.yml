@@ -2,10 +2,12 @@ services:
   mindvault:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # this computer only; use a token before opening it up
     env_file:
       - path: .env
         required: false
+    environment:
+      REQUIRE_AUTH: "false"   # safe while the port above is localhost only
     volumes:
       - mindvault-data:/app/data
 

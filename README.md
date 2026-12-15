@@ -4,7 +4,7 @@
 
 Drop in PDFs, scanned pages and screenshots, then ask questions in plain language. MindVault **reads images with OCR**, keeps **separate vaults** that never see each other's files, answers **only from what is in the vault with citations**, says **"I don't know"** when the answer isn't there, and **remembers** what you tell it and what you asked earlier in the chat.
 
-Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 39 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
+Built with **FastAPI**, hybrid **BM25 + vector search** with **reranking**, offline **PP-OCR (ONNX)**, and a pluggable model layer (**Gemini** or **Vertex AI**, OpenAI, Claude, Ollama, or a no-key offline mode). Ships with a web UI, an eval set that runs in CI, 45 tests, a public demo mode, a Dockerfile and a Cloud Run guide.
 
 **Live demo:** [mindvault-2yeh.onrender.com](https://mindvault-2yeh.onrender.com). Ask about the sample vaults, save a note, or add a small screenshot or PDF of your own. Everything you add stays private to your browser tab and is deleted after an hour. It runs offline on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up, and reading a picture can take a minute or two.
 
@@ -83,6 +83,8 @@ Open http://localhost:8000, pick a vault and ask a question, or add your own fil
 ```bash
 docker compose up --build
 ```
+
+Compose publishes the app on `127.0.0.1` only, so nobody else on your network can open it. To share it, set `API_TOKEN` to a random value of 32+ characters (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`) in `.env`, then change the port in `docker-compose.yml`. Outside Compose, the image refuses to start without that token unless `DEMO_MODE=true` or `REQUIRE_AUTH=false`. The page asks for the token once and remembers it in the browser.
 
 Data (vaults, indexes, memory) lives in a named volume, so it survives restarts.
 
@@ -189,7 +191,7 @@ pytest
 ruff check .
 ```
 
-39 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, feature switches), the public demo mode (private copies per visitor, limits, a broken upload) and the full eval set.
+45 tests cover OCR line grouping and real OCR on a generated image, scanned-PDF fallback, chunking, hybrid search, citations, both refusal guardrails, vault isolation, memory notes and follow-ups, the chat-model path with a stub model, the HTTP API (uploads, validation, path traversal, auth, feature switches), the public demo mode (private copies per visitor, limits, a broken upload) and the full eval set.
 
 ## Sample data
 

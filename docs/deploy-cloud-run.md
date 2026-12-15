@@ -39,10 +39,12 @@ gcloud storage cp -r data/vaults gs://my-project-mindvault/   # optional: start 
 gcloud run deploy mindvault --source . --region us-central1 \
   --service-account mindvault@my-project.iam.gserviceaccount.com \
   --memory 2Gi --cpu 2 --max-instances 1 --no-allow-unauthenticated \
-  --set-env-vars LLM_PROVIDER=gemini,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=my-project,GOOGLE_CLOUD_LOCATION=us-central1,EMBEDDING_PROVIDER=gemini,DATA_DIR=/mnt/data \
+  --set-env-vars LLM_PROVIDER=gemini,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=my-project,GOOGLE_CLOUD_LOCATION=us-central1,EMBEDDING_PROVIDER=gemini,DATA_DIR=/mnt/data,REQUIRE_AUTH=false \
   --add-volume name=data,type=cloud-storage,bucket=my-project-mindvault \
   --add-volume-mount volume=data,mount-path=/mnt/data
 ```
+
+`REQUIRE_AUTH=false` turns off the app's own token check, which is only safe because `--no-allow-unauthenticated` and the sign-in in step 5 keep strangers out. Keep both.
 
 `--max-instances 1` keeps one writer for the JSON memory files. For many users, move memory to Firestore and the index to a vector database first.
 
@@ -67,7 +69,7 @@ gcloud iap web add-iam-policy-binding --resource-type cloud-run --service mindva
 
 Grant `roles/iap.httpsResourceAccessor` to each person or Google Group that should have access. IAP passes the signed-in email in the `X-Goog-Authenticated-User-Email` header, which is the hook for per-user vaults.
 
-If you can't use IAP, set `API_TOKEN` (from Secret Manager) instead and send it as a bearer token.
+If you can't use IAP, remove `REQUIRE_AUTH=false` and set `API_TOKEN` (from Secret Manager, 32+ random characters) instead and send it as a bearer token.
 
 ## 6. Check it
 
